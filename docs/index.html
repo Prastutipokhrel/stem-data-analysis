@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lamar STEM Dashboard (Static)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="panel hero">
+      <h1>STEM Enrollment, Retention &amp; Completion Pipeline</h1>
+      <p class="hero-subtitle">Lamar University vs Texas Peer Institutions</p>
+      <p class="subtitle">Static public edition for GitHub Pages. Data source: derived institution-year metrics.</p>
+    </header>
+
+    <section class="panel control-panel">
+      <form id="filterForm" class="filters-form">
+        <label>
+          Institution Focus
+          <select id="institutionSelect"></select>
+        </label>
+        <label>
+          Benchmark Year
+          <select id="yearSelect"></select>
+        </label>
+        <label>
+          Peer Comparator
+          <select id="peerSelect"></select>
+        </label>
+      </form>
+    </section>
+
+    <section class="panel view-nav">
+      <div class="view-nav-tabs">
+        <button type="button" class="view-tab active" data-view="overview">Overview</button>
+        <button type="button" class="view-tab" data-view="pipeline">Pipeline</button>
+        <button type="button" class="view-tab" data-view="equity">Equity &amp; Aid</button>
+        <button type="button" class="view-tab" data-view="peers">Peer Benchmarks</button>
+        <button type="button" class="view-tab" data-view="notes">Notes</button>
+      </div>
+      <button type="button" class="download-btn" onclick="window.print()">Export PDF</button>
+    </section>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <section id="view-overview" class="view-section active">
+      <section class="dash-row-two">
+        <article class="panel chart-card overview-compact-card">
+          <div class="panel-head">
+            <h3>STEM Enrollment Trend</h3>
+            <p class="panel-sub">Enrollment over time across selected institutions</p>
+          </div>
+          <canvas id="enrollmentTrend"></canvas>
+        </article>
+        <article class="panel chart-card overview-compact-card">
+          <div class="panel-head">
+            <h3>STEM Completions by Gender</h3>
+            <p class="panel-sub" id="genderSubtitle">Lamar University trend</p>
+          </div>
+          <canvas id="overviewGenderCompletion"></canvas>
+        </article>
+      </section>
+
+      <section class="panel overview-benchmark-panel">
+        <div class="overview-benchmark-head">
+          <div>
+            <h3>Pipeline &amp; Retention Benchmark</h3>
+            <p class="panel-sub">Year filter applies to these two visuals</p>
+          </div>
+        </div>
+        <div class="overview-benchmark-grid">
+          <article class="benchmark-card chart-card overview-compact-card">
+            <div class="panel-head">
+              <h3 id="pipelineTitle">Student Pipeline</h3>
+              <p class="panel-sub">From applicant to completion</p>
+            </div>
+            <div id="pipelineSteps" class="overview-funnel-list"></div>
+            <div id="pipelineHighlight" class="finding-card tone-info">
+              <h4>Pipeline Context</h4>
+              <p>Benchmark context unavailable.</p>
+            </div>
+          </article>
+
+          <article class="benchmark-card chart-card overview-compact-card">
+            <div class="panel-head">
+              <h3 id="retentionTitle">Full-time Retention</h3>
+              <p class="panel-sub">Institution ranking for selected year</p>
+            </div>
+            <div class="overview-line-layout">
+              <div class="overview-line-canvas-wrap">
+                <canvas id="peerRetentionRank"></canvas>
+              </div>
+              <aside class="overview-side-legend">
+                <p class="side-panel-title">Institution Legend</p>
+                <ul id="peerRetentionLegendList" class="side-legend-list"></ul>
+              </aside>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-group">
+        <article class="panel findings-panel">
+          <h3>Key Findings</h3>
+          <p class="subtitle">Immediate attention areas</p>
+          <div id="findingsList" class="findings-list"></div>
+        </article>
+      </section>
+    </section>
+
+    <section id="view-pipeline" class="view-section">
+      <section class="dash-row-two">
+        <article class="panel chart-card">
+          <div class="panel-head">
+            <h3>Admissions Trend</h3>
+            <p class="panel-sub">Applicants, admitted, enrolled and yield</p>
+          </div>
+          <canvas id="admissionsTrend"></canvas>
+        </article>
+        <article class="panel chart-card">
+          <div class="panel-head">
+            <h3>Completion Pipeline Outcomes</h3>
+            <p class="panel-sub">Completers, transfer-out, still enrolled, no longer enrolled</p>
+          </div>
+          <canvas id="completionPipeline"></canvas>
+        </article>
+      </section>
+    </section>
+
+    <section id="view-equity" class="view-section">
+      <section class="dash-row-two">
+        <article class="panel chart-card">
+          <div class="panel-head">
+            <h3>Women Share: Enrollment vs Completers</h3>
+            <p class="panel-sub">Representation continuity over time</p>
+          </div>
+          <canvas id="genderEquityTrend"></canvas>
+        </article>
+        <article class="panel chart-card">
+          <div class="panel-head">
+            <h3>Aid Trend</h3>
+            <p class="panel-sub">Grant, loan and Pell participation</p>
+          </div>
+          <canvas id="aidTrend"></canvas>
+        </article>
+      </section>
+      <section class="dash-row-two">
+        <article class="panel chart-card">
+          <div class="panel-head">
+            <h3>Aid vs Full-time Retention</h3>
+            <p class="panel-sub">Selected institution over time + peers in selected year</p>
+          </div>
+          <canvas id="aidEffect"></canvas>
+        </article>
+      </section>
+    </section>
+
+    <section id="view-peers" class="view-section">
+      <section class="section-group">
+        <article class="panel table-panel">
+          <div class="panel-head">
+            <h3>Peer Institution Benchmarks</h3>
+            <p class="panel-sub">Ranked by completion share in selected year</p>
+          </div>
+          <table class="peer-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Institution</th>
+                <th>STEM Enrollment</th>
+                <th>Yield Rate</th>
+                <th>1YR Retention</th>
+                <th>6YR Completion</th>
+                <th>% Women</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="peerTableBody"></tbody>
+          </table>
+        </article>
+      </section>
+      <section class="dash-row-two">
+        <article class="panel chart-card">
+          <div class="panel-head">
+            <h3>Peer Completion Ranking</h3>
+            <p class="panel-sub">Selected year</p>
+          </div>
+          <canvas id="peerCompletionRank"></canvas>
+        </article>
+        <article class="panel chart-card">
+          <div class="panel-head">
+            <h3>Retention: Institution vs Peer</h3>
+            <p class="panel-sub" id="retentionCompareSub">Selected institution and peer</p>
+          </div>
+          <canvas id="retentionCompare"></canvas>
+        </article>
+      </section>
+    </section>
+
+    <section id="view-notes" class="view-section">
+      <section class="dash-row-two">
+        <article class="panel note-panel">
+          <h3>Trend Notes</h3>
+          <ul id="trendNotes" class="note-list"></ul>
+        </article>
+        <article class="panel note-panel">
+          <h3>Data Notes</h3>
+          <ul id="dataNotes" class="note-list"></ul>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>

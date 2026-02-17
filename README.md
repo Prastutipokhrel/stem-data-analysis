@@ -60,6 +60,28 @@ The app first tries `cleaned_data/` inputs, then falls back to:
 
 For hosting, keep at least one of those `derived_data` files in the repo.
 
+## Zero-Cost Public Hosting (GitHub Pages)
+
+This repo now includes a fully static dashboard in:
+
+- `docs/index.html`
+- `docs/style.css`
+- `docs/app.js`
+- `docs/data/institution_year_metrics_cleaned_latest.csv`
+
+### Publish it
+
+1. Push the repo to GitHub.
+2. Go to `Settings` -> `Pages`.
+3. Under `Build and deployment`, set:
+   - `Source`: `Deploy from a branch`
+   - `Branch`: `main`
+   - `Folder`: `/docs`
+4. Save and wait for deployment.
+
+Your free public URL will be:
+- `https://<github-username>.github.io/<repo-name>/`
+
 ## Data Source
 
 The app reads CSV files from:
