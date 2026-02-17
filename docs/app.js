@@ -65,8 +65,8 @@ function colorForInstitution(name) {
 
 function chartOptions(extra = {}) {
   return {
-    responsive: true,
-    maintainAspectRatio: false,
+    responsive: false,
+    maintainAspectRatio: true,
     interaction: { mode: "index", intersect: false },
     plugins: {
       legend: { labels: { color: "#385069", padding: 12 } },
@@ -86,9 +86,18 @@ function chartOptions(extra = {}) {
   };
 }
 
-function replaceChart(key, canvasId, config) {
+function lockCanvasSize(canvas, height = 250) {
+  if (!canvas) return;
+  const parent = canvas.parentElement || canvas;
+  const width = Math.max(320, Math.floor((parent.clientWidth || 900) - 8));
+  canvas.width = width;
+  canvas.height = height;
+}
+
+function replaceChart(key, canvasId, config, height = 250) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return null;
+  lockCanvasSize(canvas, height);
   if (state.charts[key]) state.charts[key].destroy();
   state.charts[key] = new Chart(canvas, config);
   return state.charts[key];
