@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEM Enrollment, Retention & Completion Pipeline</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f6f6f6; }
+    .header {
+      background: white; padding: 20px 30px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid #ddd;
+    }
+    .title-block { max-width: 70%; }
+    h1 { margin: 0; color: #b3002d; font-size: 28px; }
+    p { margin: 8px 0 0; color: #444; line-height: 1.3; }
+    .filters select { padding: 8px; margin-left: 8px; }
+
+    .container { padding: 20px 30px; }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+    .kpi {
+      background: white; border: 1px solid #ddd; border-radius: 12px; padding: 16px;
+    }
+    .kpi-label { color: #666; font-size: 13px; }
+    .kpi-value { font-size: 30px; font-weight: bold; margin-top: 8px; }
+
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    .card { background: white; border: 1px solid #ddd; border-radius: 12px; padding: 15px; }
+    canvas { width: 100% !important; height: 320px !important; }
+
+    .bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="title-block">
+      <h1>STEM Enrollment, Retention & Completion Pipeline</h1>
+      <p>
+        Lamar University vs Texas peer institutions (2014–2024). Explore enrollment trends,
+        retention rates, and pipeline outcomes with admissions and financial aid indicators.
+      </p>
+    </div>
+
+    <div class="filters">
+      <label>Institution:</label>
+      <select id="instSelect"></select>
+
+      <label>Year:</label>
+      <select id="yearSelect"></select>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">STEM Enrollment</div><div class="kpi-value" id="kpiEnroll">—</div></div>
+      <div class="kpi"><div class="kpi-label">Retention Rate</div><div class="kpi-value" id="kpiRet">—</div></div>
+      <div class="kpi"><div class="kpi-label">Completion (150%)</div><div class="kpi-value" id="kpiComp">—</div></div>
+      <div class="kpi"><div class="kpi-label">Pell %</div><div class="kpi-value" id="kpiPell">—</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Enrollment Trend</h3>
+        <canvas id="enrollChart"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Pipeline Outcomes (Counts)</h3>
+        <canvas id="pipelineChart"></canvas>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="card">
+        <h3>Retention Comparison</h3>
+        <canvas id="retentionChart"></canvas>
+      </div>
+
+      <div class="card">
+        <h3>Pell vs Retention</h3>
+        <canvas id="pellChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let data = [];
+    let enrollChart, pipelineChart, retentionChart, pellChart;
+
+    function fmtNumber(n) {
+      if (n == null || isNaN(n)) return "—";
+      return Number(n).toLocaleString();
+    }
+    function fmtPct(n) {
+      if (n == null || isNaN(n)) return "—";
+      // if your data is 62 not 0.62
+      return (Number(n) > 1 ? Number(n).toFixed(1) : (Number(n) * 100).toFixed(1)) + "%";
+    }
+
+    function unique(arr, key) {
+      return [...new Set(arr.map(d => d[key]))].filter(v => v != null && v !== "");
+    }
+
+    function initFilters() {
+      const insts = unique(data, "Institution Name").sort();
+      const years = unique(data, "year").sort((a,b) => a-b);
+
+      const instSelect = document.getElementById("instSelect");
+      instSelect.innerHTML = insts.map(i => `<option>${i}</option>`).join("");
+      instSelect.value = "Lamar University";
+
+      const yearSelect = document.getElementById("yearSelect");
+      yearSelect.innerHTML = years.map(y => `<option>${y}</option>`).join("");
+      yearSelect.value = Math.max(...years);
+
+      instSelect.addEventListener("change", updateDashboard);
+      yearSelect.addEventListener("change", updateDashboard);
+
+      updateDashboard();
+    }
+
+    function getFiltered() {
+      const inst = document.getElementById("instSelect").value;
+      const year = Number(document.getElementById("yearSelect").value);
+      return { inst, year };
+    }
+
+    function updateKPIs(inst, year) {
+      const row = data.find(d => d["Institution Name"] === inst && Number(d.year) === year);
+      if (!row) return;
+
+      document.getElementById("kpiEnroll").innerText = fmtNumber(row.stem_enrollment_total);
+      document.getElementById("kpiRet").innerText = fmtPct(row.retention_rate);
+      document.getElementById("kpiComp").innerText = fmtNumber(row.stem_completions_total);
+      document.getElementById("kpiPell").innerText = fmtPct(row.pell_percent);
+    }
+
+    function buildEnrollTrend(inst) {
+      const instRows = data
+        .filter(d => d["Institution Name"] === inst)
+        .sort((a,b) => a.year - b.year);
+
+      const labels = instRows.map(d => d.year);
+      const values = instRows.map(d => Number(d.stem_enrollment_total));
+
+      if (enrollChart) enrollChart.destroy();
+      enrollChart = new Chart(document.getElementById("enrollChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{ label: inst, data: values }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function buildPipeline(inst, year) {
+      const row = data.find(d => d["Institution Name"] === inst && Number(d.year) === year);
+      if (!row) return;
+
+      // These column names must match YOUR master columns:
+      const completers = Number(row["Completers within 150% of normal time"] || 0);
+      const still = Number(row["Still enrolled"] || 0);
+      const transfer = Number(row["Transfer-out students"] || 0);
+      const nolonger = Number(row["No longer enrolled"] || 0);
+
+      if (pipelineChart) pipelineChart.destroy();
+      pipelineChart = new Chart(document.getElementById("pipelineChart"), {
+        type: "bar",
+        data: {
+          labels: ["Completers", "Still Enrolled", "Transfer-out", "No Longer Enrolled"],
+          datasets: [{ label: "Count", data: [completers, still, transfer, nolonger] }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function buildRetentionCompare(year) {
+      const rows = data.filter(d => Number(d.year) === year);
+
+      // pick the first occurrence per institution (avoid duplicates)
+      const byInst = {};
+      rows.forEach(r => {
+        const name = r["Institution Name"];
+        if (!byInst[name]) byInst[name] = r;
+      });
+
+      const insts = Object.keys(byInst);
+      const vals = insts.map(i => Number(byInst[i].retention_rate));
+
+      if (retentionChart) retentionChart.destroy();
+      retentionChart = new Chart(document.getElementById("retentionChart"), {
+        type: "bar",
+        data: { labels: insts, datasets: [{ label: "Retention", data: vals }] },
+        options: { responsive: true, indexAxis: "y", plugins: { legend: { display: false } } }
+      });
+    }
+
+    function buildPellScatter(year) {
+      const rows = data.filter(d => Number(d.year) === year);
+
+      // one point per institution
+      const byInst = {};
+      rows.forEach(r => {
+        const name = r["Institution Name"];
+        if (!byInst[name]) byInst[name] = r;
+      });
+
+      const points = Object.values(byInst).map(r => ({
+        x: Number(r.pell_percent),
+        y: Number(r.retention_rate)
+      }));
+
+      if (pellChart) pellChart.destroy();
+      pellChart = new Chart(document.getElementById("pellChart"), {
+        type: "scatter",
+        data: { datasets: [{ label: "Institutions", data: points }] },
+        options: {
+          responsive: true,
+          scales: {
+            x: { title: { display: true, text: "Pell %" } },
+            y: { title: { display: true, text: "Retention Rate" } }
+          }
+        }
+      });
+    }
+
+    function updateDashboard() {
+      const { inst, year } = getFiltered();
+      updateKPIs(inst, year);
+      buildEnrollTrend(inst);
+      buildPipeline(inst, year);
+      buildRetentionCompare(year);
+      buildPellScatter(year);
+    }
+
+    Papa.parse("master.csv", {
+      download: true,
+      header: true,
+      dynamicTyping: true,
+      complete: (results) => {
+        data = results.data.filter(r => r["Institution Name"] && r.year);
+        initFilters();
+      }
+    });
+  </script>
+</body>
+</html>

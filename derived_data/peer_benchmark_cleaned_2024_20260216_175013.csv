@@ -1,0 +1,7 @@
+source,year,institution_name,full_time_retention,full_time_retention_rank,completion_share_150,completion_share_rank,pipeline_completion_rate_proxy,aid_avg_grant
+cleaned,2024,Lamar University,62.0,4,37.32,6,6.87,10193.0
+cleaned,2024,Sam Houston State University,73.0,2,54.76,1,9.98,8724.0
+cleaned,2024,Texas A & M University-Commerce,57.0,6,42.81,4,3.83,8937.0
+cleaned,2024,Texas A & M University-Corpus Christi,58.0,5,40.15,5,7.08,8608.0
+cleaned,2024,The University of Texas at Arlington,73.0,3,54.02,3,9.33,9805.0
+cleaned,2024,The University of Texas at Tyler,77.0,1,54.13,2,8.47,8874.0

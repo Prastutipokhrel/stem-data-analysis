@@ -1,0 +1,317 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STEM Enrollment, Retention & Completion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}?v=22">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <main class="page">
+        <header class="panel hero">
+            <div class="hero-copy">
+                <h1>STEM Enrollment, Retention &amp; Completion Pipeline</h1>
+                <p class="hero-subtitle">Lamar University vs Texas Peer Institutions (2014-2024)</p>
+                <p class="subtitle">This dashboard analyzes long-term trends in STEM enrollment, retention, and graduation outcomes, with financial aid and peer benchmarking indicators to support institutional planning.</p>
+            </div>
+        </header>
+
+        <section class="panel view-nav">
+            <div class="view-nav-tabs">
+                {% for tab in view_tabs %}
+                    <a href="{{ tab.url }}" class="view-tab {% if tab.active %}active{% endif %}">{{ tab.label }}</a>
+                {% endfor %}
+            </div>
+            <button type="button" class="download-btn" id="exportPdfBtn">Download PDF</button>
+        </section>
+
+        {% if has_kpis %}
+            <section class="kpi-grid">
+                {% for card in kpi_cards %}
+                    <article class="kpi-card tone-{{ card.tone|default:'info' }}">
+                        <p class="kpi-label">{{ card.label }}</p>
+                        <p class="kpi-value">{{ card.value }}</p>
+                        <p class="kpi-trend {{ card.trend_direction|default:'flat' }}">{{ card.trend_text }}</p>
+                    </article>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        {% if show_charts.retention or show_charts.enrollment or show_charts.completion_pipeline or show_charts.pipeline_funnel or show_charts.admissions or show_charts.aid_trend or show_charts.aid_effect or show_charts.stem_completion or show_charts.gender_equity or show_charts.overview_completion or show_charts.overview_gender_completion or show_charts.peer_ft_rank or show_charts.peer_completion_rank or show_charts.retention_compare or show_charts.completion_compare %}
+            {% if active_view == "overview" %}
+                <section class="dash-row-two">
+                    {% if show_charts.enrollment %}
+                        <article class="panel chart-card overview-compact-card">
+                            <div class="panel-head">
+                                <h3>STEM Enrollment Trend</h3>
+                                <p class="panel-sub">Enrollment over time across selected institutions</p>
+                            </div>
+                            <canvas id="enrollmentTrend"></canvas>
+                        </article>
+                    {% endif %}
+                    {% if show_charts.overview_gender_completion %}
+                        <article class="panel chart-card overview-compact-card">
+                            <div class="panel-head">
+                                <h3>STEM Completions by Gender - {{ selected_institution }}</h3>
+                                <p class="panel-sub">2014-2024 trend</p>
+                            </div>
+                            <canvas id="overviewGenderCompletion"></canvas>
+                        </article>
+                    {% endif %}
+                </section>
+
+                <section class="panel overview-benchmark-panel">
+                    <div class="overview-benchmark-head">
+                        <div>
+                            <h3>Pipeline &amp; Retention Benchmark</h3>
+                            <p class="panel-sub">Year filter applies to these two visuals</p>
+                        </div>
+                        <form method="get" class="overview-year-form">
+                            <label>
+                                Benchmark Year
+                                <select name="year">
+                                    {% for year in available_years %}
+                                        <option value="{{ year }}" {% if year == selected_year_filter or selected_year_is_all and year == year_for_rank %}selected{% endif %}>{{ year }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <input type="hidden" name="institution" value="{{ selected_institution_filter }}">
+                            <input type="hidden" name="peer" value="{{ selected_peer_filter }}">
+                            <input type="hidden" name="view" value="{{ active_view }}">
+                            {% for name in selected_institutions %}
+                                <input type="hidden" name="institutions" value="{{ name }}">
+                            {% endfor %}
+                            <button type="submit">Apply Year</button>
+                        </form>
+                    </div>
+                    <div class="overview-benchmark-grid">
+                        {% if overview_pipeline_steps %}
+                            <article class="benchmark-card chart-card overview-compact-card">
+                                <div class="panel-head">
+                                    <h3>{{ overview_pipeline_year }} Student Pipeline - Lamar University</h3>
+                                    <p class="panel-sub">From applicant to completion</p>
+                                </div>
+                                <div class="overview-funnel-list">
+                                    {% for step in overview_pipeline_steps %}
+                                        <div class="overview-funnel-step">
+                                            <p class="overview-funnel-label">{{ step.label }}</p>
+                                            <div class="overview-funnel-track">
+                                                <div class="overview-funnel-fill tone-{{ step.tone }}" style="width: {{ step.bar_width|floatformat:1 }}%">
+                                                    <span class="overview-funnel-value">
+                                                        {% if step.count is not None %}
+                                                            {{ step.count|floatformat:0 }}
+                                                        {% else %}
+                                                            N/A
+                                                        {% endif %}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <p class="overview-funnel-percent">
+                                                {% if step.percent is not None %}
+                                                    {{ step.percent|floatformat:1 }}%
+                                                {% else %}
+                                                    N/A
+                                                {% endif %}
+                                            </p>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="finding-card tone-{{ funnel_highlight.tone }}">
+                                    <h4>{{ funnel_highlight.title }}</h4>
+                                    <p>{{ funnel_highlight.message }}</p>
+                                </div>
+                            </article>
+                        {% endif %}
+                        {% if show_charts.peer_ft_rank %}
+                            <article class="benchmark-card chart-card overview-compact-card">
+                                <div class="panel-head">
+                                    <h3>Full-time Retention {{ year_for_rank|default:selected_year_display }}</h3>
+                                    <p class="panel-sub">{{ year_for_rank|default:selected_year_display }} benchmark cut</p>
+                                </div>
+                                <div class="overview-line-layout">
+                                    <div class="overview-line-canvas-wrap">
+                                        <canvas id="peerRetentionRank"></canvas>
+                                    </div>
+                                    <aside class="overview-side-legend">
+                                        <p class="side-panel-title">Institution Legend</p>
+                                        <ul id="peerRetentionLegendList" class="side-legend-list"></ul>
+                                    </aside>
+                                </div>
+                            </article>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <section class="section-group">
+                    <article class="panel findings-panel">
+                        <h3>Key Findings</h3>
+                        <p class="subtitle">Immediate attention areas</p>
+                        <div class="findings-list">
+                            {% for finding in finding_cards %}
+                                <div class="finding-card tone-{{ finding.tone }}">
+                                    <h4>{{ finding.title }}</h4>
+                                    <p>{{ finding.body }}</p>
+                                </div>
+                            {% empty %}
+                                <div class="finding-card tone-info">
+                                    <h4>No findings available</h4>
+                                    <p>Add more years or institutions to generate benchmark findings.</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </article>
+                </section>
+            {% endif %}
+
+            {% if active_view == "pipeline" %}
+                <section class="dash-row-hero">
+                    {% if show_charts.enrollment %}
+                        <article class="panel chart-card"><h3>Enrollment Over Time</h3><canvas id="enrollmentTrend"></canvas></article>
+                    {% endif %}
+                    {% if show_charts.pipeline_funnel %}
+                        <article class="panel chart-card"><h3>Admission to Completion Funnel</h3><canvas id="pipelineFunnel"></canvas></article>
+                    {% endif %}
+                </section>
+                <section class="dash-row-two">
+                    {% if show_charts.retention %}<article class="panel chart-card"><h3>Retention Trend</h3><canvas id="retentionTrend"></canvas></article>{% endif %}
+                    {% if show_charts.admissions %}<article class="panel chart-card"><h3>Admissions Trend</h3><canvas id="admissionsTrend"></canvas></article>{% endif %}
+                    {% if show_charts.completion_pipeline %}<article class="panel chart-card"><h3>Completion Pipeline Outcomes</h3><canvas id="completionPipeline"></canvas></article>{% endif %}
+                    {% if show_charts.stem_completion %}<article class="panel chart-card"><h3>STEM Completion Volume</h3><canvas id="stemCompletionTrend"></canvas></article>{% endif %}
+                </section>
+            {% endif %}
+
+            {% if active_view == "equity" %}
+                <section class="dash-row-three">
+                    {% if show_charts.gender_equity %}<article class="panel chart-card"><h3>Women Share: Enrollment vs Completers</h3><canvas id="genderEquityTrend"></canvas></article>{% endif %}
+                    {% if show_charts.aid_trend %}<article class="panel chart-card"><h3>Aid Trend</h3><canvas id="aidTrend"></canvas></article>{% endif %}
+                    <article class="panel findings-panel">
+                        <h3>Key Findings</h3>
+                        <div class="findings-list">
+                            {% for finding in finding_cards %}
+                                <div class="finding-card tone-{{ finding.tone }}"><h4>{{ finding.title }}</h4><p>{{ finding.body }}</p></div>
+                            {% empty %}
+                                <div class="finding-card tone-info"><h4>No findings available</h4><p>Add more years or institutions to generate benchmark findings.</p></div>
+                            {% endfor %}
+                        </div>
+                    </article>
+                </section>
+                <section class="dash-row-two">
+                    {% if show_charts.aid_effect %}<article class="panel chart-card"><h3>Aid vs Full-time Retention</h3><canvas id="aidEffect"></canvas></article>{% endif %}
+                    {% if show_charts.retention_compare %}<article class="panel chart-card"><h3>Retention: {{ selected_institution }} vs {{ selected_peer_display }}</h3><canvas id="retentionCompare"></canvas></article>{% endif %}
+                </section>
+            {% endif %}
+
+            {% if active_view == "peers" %}
+                <section class="section-group">
+                    <article class="panel table-panel">
+                        <div class="panel-head">
+                            <h3>Peer Institution Benchmarks</h3>
+                            <p class="panel-sub">Ranked peers for {{ year_for_rank|default:selected_year_display }}</p>
+                        </div>
+                        <table class="peer-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Institution</th>
+                                    <th>STEM Enrollment</th>
+                                    <th>Yield Rate</th>
+                                    <th>1YR Retention</th>
+                                    <th>6YR Completion</th>
+                                    <th>% Women</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in peer_benchmark_rows %}
+                                    <tr class="{% if row.is_selected %}row-selected{% endif %}">
+                                        <td>{{ row.rank }}</td>
+                                        <td>{{ row.institution_name }}</td>
+                                        <td>{% if row.stem_enrollment_total is not None %}{{ row.stem_enrollment_total|floatformat:0 }}{% else %}N/A{% endif %}</td>
+                                        <td>{% if row.admissions_yield_rate is not None %}{{ row.admissions_yield_rate|floatformat:1 }}%{% else %}N/A{% endif %}</td>
+                                        <td>{% if row.full_time_retention is not None %}{{ row.full_time_retention|floatformat:1 }}%{% else %}N/A{% endif %}</td>
+                                        <td>{% if row.completion_share_150 is not None %}{{ row.completion_share_150|floatformat:1 }}%{% else %}N/A{% endif %}</td>
+                                        <td>{% if row.women_share is not None %}{{ row.women_share|floatformat:1 }}%{% else %}N/A{% endif %}</td>
+                                        <td><span class="status-pill tone-{{ row.status_tone }}">{{ row.status_label }}</span></td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="8">No peer benchmark rows available for the selected year.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </article>
+                </section>
+                <section class="dash-row-two">
+                    {% if show_charts.peer_ft_rank %}<article class="panel chart-card"><h3>Peer Full-time Retention Ranking</h3><canvas id="peerRetentionRank"></canvas></article>{% endif %}
+                    {% if show_charts.peer_completion_rank %}<article class="panel chart-card"><h3>Peer Completion Ranking</h3><canvas id="peerCompletionRank"></canvas></article>{% endif %}
+                    {% if show_charts.completion_compare %}<article class="panel chart-card"><h3>Completion: {{ selected_institution }} vs {{ selected_peer_display }}</h3><canvas id="completionCompare"></canvas></article>{% endif %}
+                </section>
+            {% endif %}
+        {% else %}
+            <section class="panel note-panel">
+                <h3>No Chart Data Available</h3>
+                <p class="subtitle">Try changing institution, year, or peer filters.</p>
+            </section>
+        {% endif %}
+
+        {% if active_view == "overview" or active_view == "notes" %}
+            <section class="section-headline">
+                <h2>Interpretation Notes</h2>
+                <p>Additional narrative statements and data quality flags.</p>
+            </section>
+            <section class="insight-grid">
+                <article class="panel note-panel">
+                    <h3>Trend Notes</h3>
+                    <ul class="note-list">
+                        {% for note in insights %}
+                            <li>{{ note }}</li>
+                        {% empty %}
+                            <li>No trend notes available for the selected filters.</li>
+                        {% endfor %}
+                    </ul>
+                </article>
+                <article class="panel note-panel">
+                    <h3>Data Quality Notes</h3>
+                    <ul class="note-list">
+                        {% for note in data_issues %}
+                            <li>{{ note }}</li>
+                        {% empty %}
+                            <li>No major data quality issues detected for current filters.</li>
+                        {% endfor %}
+                    </ul>
+                    <p class="correlation">
+                        Corr(grant, FT retention): <strong>{{ correlations.grant_retention|default:"N/A" }}</strong>
+                        <span>|</span>
+                        Corr(grant, completion): <strong>{{ correlations.grant_completion|default:"N/A" }}</strong>
+                        <span>|</span>
+                        Peer Corr(grant, FT retention): <strong>{{ correlations.peer_grant_retention|default:"N/A" }}</strong>
+                    </p>
+                </article>
+            </section>
+        {% endif %}
+    </main>
+
+    {% if show_charts.retention %}{{ chart_retention|json_script:"chart-retention" }}{% endif %}
+    {% if show_charts.enrollment %}{{ chart_enrollment|json_script:"chart-enrollment" }}{% endif %}
+    {% if show_charts.completion_pipeline %}{{ chart_completion_pipeline|json_script:"chart-completion-pipeline" }}{% endif %}
+    {% if show_charts.aid_trend %}{{ chart_aid_trend|json_script:"chart-aid-trend" }}{% endif %}
+    {% if show_charts.admissions %}{{ chart_admissions|json_script:"chart-admissions" }}{% endif %}
+    {% if show_charts.pipeline_funnel %}{{ chart_pipeline_funnel|json_script:"chart-pipeline-funnel" }}{% endif %}
+    {% if show_charts.stem_completion %}{{ chart_stem_completion|json_script:"chart-stem-completion" }}{% endif %}
+    {% if show_charts.overview_completion %}{{ chart_overview_completion|json_script:"chart-overview-completion" }}{% endif %}
+    {% if show_charts.gender_equity %}{{ chart_gender_equity|json_script:"chart-gender-equity" }}{% endif %}
+    {% if show_charts.overview_gender_completion %}{{ chart_overview_gender_completion|json_script:"chart-overview-gender-completion" }}{% endif %}
+    {% if show_charts.peer_ft_rank %}{{ chart_peer_ft_rank|json_script:"chart-peer-ft-rank" }}{% endif %}
+    {% if show_charts.peer_completion_rank %}{{ chart_peer_completion_rank|json_script:"chart-peer-completion-rank" }}{% endif %}
+    {% if show_charts.aid_effect %}{{ chart_aid_effect|json_script:"chart-aid-effect" }}{% endif %}
+    {% if show_charts.retention_compare %}{{ chart_retention_compare|json_script:"chart-retention-compare" }}{% endif %}
+    {% if show_charts.completion_compare %}{{ chart_completion_compare|json_script:"chart-completion-compare" }}{% endif %}
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="{% static 'dashboard/dashboard.js' %}?v=21"></script>
+</body>
+</html>
