@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}?v=22">
+    <link rel="stylesheet" href="{% static 'dashboard/style.css' %}?v=25">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -30,7 +30,7 @@
             <button type="button" class="download-btn" id="exportPdfBtn">Download PDF</button>
         </section>
 
-        {% if has_kpis %}
+        {% if has_kpis and active_view != "enrollment" %}
             <section class="kpi-grid">
                 {% for card in kpi_cards %}
                     <article class="kpi-card tone-{{ card.tone|default:'info' }}">
@@ -42,7 +42,7 @@
             </section>
         {% endif %}
 
-        {% if show_charts.retention or show_charts.enrollment or show_charts.completion_pipeline or show_charts.pipeline_funnel or show_charts.admissions or show_charts.aid_trend or show_charts.aid_effect or show_charts.stem_completion or show_charts.gender_equity or show_charts.overview_completion or show_charts.overview_gender_completion or show_charts.peer_ft_rank or show_charts.peer_completion_rank or show_charts.retention_compare or show_charts.completion_compare %}
+        {% if show_charts.retention or show_charts.enrollment or show_charts.enrollment_mix or show_charts.enrollment_gap or show_charts.enrollment_2024_compare or show_charts.completion_pipeline or show_charts.pipeline_funnel or show_charts.admissions or show_charts.aid_trend or show_charts.aid_effect or show_charts.stem_completion or show_charts.gender_equity or show_charts.overview_completion or show_charts.overview_gender_completion or show_charts.peer_ft_rank or show_charts.peer_completion_rank or show_charts.retention_compare or show_charts.completion_compare %}
             {% if active_view == "overview" %}
                 <section class="dash-row-two">
                     {% if show_charts.enrollment %}
@@ -168,20 +168,34 @@
                 </section>
             {% endif %}
 
-            {% if active_view == "pipeline" %}
-                <section class="dash-row-hero">
+            {% if active_view == "enrollment" %}
+                <section class="dash-row-two">
                     {% if show_charts.enrollment %}
-                        <article class="panel chart-card"><h3>Enrollment Over Time</h3><canvas id="enrollmentTrend"></canvas></article>
+                        <article class="panel chart-card">
+                            <h3>Total STEM Enrollment Over Time</h3>
+                            <canvas id="enrollmentTrend"></canvas>
+                        </article>
                     {% endif %}
-                    {% if show_charts.pipeline_funnel %}
-                        <article class="panel chart-card"><h3>Admission to Completion Funnel</h3><canvas id="pipelineFunnel"></canvas></article>
+                    {% if show_charts.enrollment_mix %}
+                        <article class="panel chart-card">
+                            <h3>Lamar Part vs Full-time Enrollment</h3>
+                            <canvas id="lamarEnrollmentMix"></canvas>
+                        </article>
                     {% endif %}
                 </section>
                 <section class="dash-row-two">
-                    {% if show_charts.retention %}<article class="panel chart-card"><h3>Retention Trend</h3><canvas id="retentionTrend"></canvas></article>{% endif %}
-                    {% if show_charts.admissions %}<article class="panel chart-card"><h3>Admissions Trend</h3><canvas id="admissionsTrend"></canvas></article>{% endif %}
-                    {% if show_charts.completion_pipeline %}<article class="panel chart-card"><h3>Completion Pipeline Outcomes</h3><canvas id="completionPipeline"></canvas></article>{% endif %}
-                    {% if show_charts.stem_completion %}<article class="panel chart-card"><h3>STEM Completion Volume</h3><canvas id="stemCompletionTrend"></canvas></article>{% endif %}
+                    {% if show_charts.enrollment_gap %}
+                        <article class="panel chart-card">
+                            <h3>Gender Enrollment Gap Over the Years</h3>
+                            <canvas id="enrollmentGenderGap"></canvas>
+                        </article>
+                    {% endif %}
+                    {% if show_charts.enrollment_2024_compare %}
+                        <article class="panel chart-card">
+                            <h3>2024 STEM Enrollment Comparison</h3>
+                            <canvas id="enrollment2024Comparison"></canvas>
+                        </article>
+                    {% endif %}
                 </section>
             {% endif %}
 
@@ -293,6 +307,11 @@
                 </article>
             </section>
         {% endif %}
+
+        <footer class="page-footer">
+            <p>&copy; 2026 Prastuti Pokhrel. All rights reserved.</p>
+            <p>Data Source: <a href="https://nces.ed.gov/ipeds/" target="_blank" rel="noopener">IPEDS</a> | <a href="https://nces.ed.gov/" target="_blank" rel="noopener">NCES</a></p>
+        </footer>
     </main>
 
     {% if show_charts.retention %}{{ chart_retention|json_script:"chart-retention" }}{% endif %}
@@ -300,6 +319,9 @@
     {% if show_charts.completion_pipeline %}{{ chart_completion_pipeline|json_script:"chart-completion-pipeline" }}{% endif %}
     {% if show_charts.aid_trend %}{{ chart_aid_trend|json_script:"chart-aid-trend" }}{% endif %}
     {% if show_charts.admissions %}{{ chart_admissions|json_script:"chart-admissions" }}{% endif %}
+    {% if show_charts.enrollment_mix %}{{ chart_lamar_enrollment_mix|json_script:"chart-lamar-enrollment-mix" }}{% endif %}
+    {% if show_charts.enrollment_gap %}{{ chart_gender_enrollment_gap|json_script:"chart-gender-enrollment-gap" }}{% endif %}
+    {% if show_charts.enrollment_2024_compare %}{{ chart_enrollment_2024_compare|json_script:"chart-enrollment-2024-compare" }}{% endif %}
     {% if show_charts.pipeline_funnel %}{{ chart_pipeline_funnel|json_script:"chart-pipeline-funnel" }}{% endif %}
     {% if show_charts.stem_completion %}{{ chart_stem_completion|json_script:"chart-stem-completion" }}{% endif %}
     {% if show_charts.overview_completion %}{{ chart_overview_completion|json_script:"chart-overview-completion" }}{% endif %}
@@ -312,6 +334,6 @@
     {% if show_charts.completion_compare %}{{ chart_completion_compare|json_script:"chart-completion-compare" }}{% endif %}
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-    <script src="{% static 'dashboard/dashboard.js' %}?v=21"></script>
+    <script src="{% static 'dashboard/dashboard.js' %}?v=25"></script>
 </body>
 </html>

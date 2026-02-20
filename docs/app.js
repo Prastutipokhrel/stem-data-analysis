@@ -1,14 +1,14 @@
 const DATA_PATH = "./data/institution_year_metrics_cleaned_latest.csv";
 const DEFAULT_INSTITUTION = "Lamar University";
 
-const seriesColors = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F", "#BAB0AC"];
+const seriesColors = ["#5b79a6", "#8a6b5a", "#a5a5a1", "#4f7f8c", "#6c9557", "#b07a42", "#7d6a91", "#9c6d7a", "#6e7f63", "#8c8c8a"];
 const palette = {
-  teal: "#2f7f9f",
-  emerald: "#3f9b6b",
-  coral: "#d07f39",
-  gold: "#bf9225",
-  gray: "#8a98a7",
-  blue: "#2f6ea5",
+  teal: "#557c91",
+  emerald: "#4b8b4b",
+  coral: "#b86d3a",
+  gold: "#a58336",
+  gray: "#9a9a97",
+  blue: "#5b79a6",
 };
 
 const state = {
@@ -23,7 +23,7 @@ const state = {
 };
 
 Chart.defaults.font.family = "Sora, sans-serif";
-Chart.defaults.color = "#3e556d";
+Chart.defaults.color = "#4e5760";
 Chart.defaults.plugins.legend.labels.usePointStyle = true;
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 Chart.defaults.plugins.legend.labels.boxHeight = 12;
@@ -71,16 +71,18 @@ function chartOptions(extra = {}) {
     plugins: {
       legend: { labels: { color: "#385069", padding: 12 } },
       tooltip: {
-        backgroundColor: "rgba(22, 37, 52, 0.95)",
+        backgroundColor: "rgba(250, 250, 248, 0.98)",
+        borderColor: "rgba(96, 108, 120, 0.28)",
+        borderWidth: 1,
         padding: 10,
         cornerRadius: 10,
-        titleColor: "#eef5ff",
-        bodyColor: "#e1ebf7",
+        titleColor: "#2f3842",
+        bodyColor: "#4d5966",
       },
     },
     scales: {
-      x: { grid: { color: "rgba(47, 77, 108, 0.11)" }, ticks: { color: "#5f728a" } },
-      y: { grid: { color: "rgba(47, 77, 108, 0.11)" }, ticks: { color: "#5f728a" } },
+      x: { grid: { color: "rgba(96, 108, 120, 0.16)" }, ticks: { color: "#66707b" } },
+      y: { grid: { color: "rgba(96, 108, 120, 0.16)" }, ticks: { color: "#66707b" } },
     },
     ...extra,
   };

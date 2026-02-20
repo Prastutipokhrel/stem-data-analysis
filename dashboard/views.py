@@ -11,7 +11,8 @@ from .services import DEFAULT_INSTITUTION, build_dashboard_context
 
 VIEW_OPTIONS = (
     ("overview", "Overview"),
-    ("pipeline", "Pipeline"),
+    ("enrollment", "Enrollment"),
+    ("retention", "Retention"),
     ("equity", "Equity & Aid"),
     ("peers", "Peer Benchmarks"),
     ("notes", "Notes"),
@@ -19,6 +20,8 @@ VIEW_OPTIONS = (
 
 
 def _safe_view(value: str | None) -> str:
+    if value == "pipeline":
+        return "enrollment"
     allowed = {item[0] for item in VIEW_OPTIONS}
     return value if value in allowed else "overview"
 
@@ -142,9 +145,12 @@ def index(request):
             "all_peers_label": "All Institutions (Peer Avg)",
             "available_years": [],
             "year_for_rank": None,
+            "retention_rank_year": None,
             "kpi_cards": [],
+            "retention_kpi_cards": [],
             "has_kpis": False,
             "funnel_highlight": {"tone": "info", "title": "Data", "message": "No funnel highlight available."},
+            "retention_deep_dive_note": "No retention deep-dive note available.",
             "finding_cards": [],
             "peer_benchmark_rows": [],
             "insights": [],
@@ -152,6 +158,11 @@ def index(request):
             "show_charts": {
                 "retention": False,
                 "enrollment": False,
+                "enrollment_mix": False,
+                "enrollment_gap": False,
+                "enrollment_2024_compare": False,
+                "retention_deep_dive": False,
+                "retention_rank_2024": False,
                 "completion_pipeline": False,
                 "pipeline_funnel": False,
                 "admissions": False,
@@ -172,6 +183,11 @@ def index(request):
             "chart_aid_trend": {"labels": [], "avg_grant": [], "loan_percent": [], "pell_percent": []},
             "chart_admissions": {"labels": [], "applicants": [], "admissions": [], "enrolled": [], "yield_rate": []},
             "chart_enrollment": {"labels": [], "series": []},
+            "chart_lamar_enrollment_mix": {"labels": [], "full_time": [], "part_time": []},
+            "chart_gender_enrollment_gap": {"labels": [], "men": [], "women": []},
+            "chart_enrollment_2024_compare": {"labels": [], "values": []},
+            "chart_retention_deep_dive": {"labels": [], "values": []},
+            "chart_retention_rank_2024": {"labels": [], "values": []},
             "chart_stem_completion": {"labels": [], "values": []},
             "chart_overview_completion": {"labels": [], "series": []},
             "chart_gender_equity": {"labels": [], "women_share_enrollment": [], "women_share_completers": []},

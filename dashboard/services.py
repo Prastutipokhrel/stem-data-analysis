@@ -372,6 +372,157 @@ def build_dashboard_context(
         },
     ]
 
+    lamar_full_time_2024 = lamar_2024.get("full_time_retention")
+    lamar_part_time_2024 = lamar_2024.get("part_time_retention")
+    lamar_peak_retention_rows = sorted(
+        (
+            (year, float(row["full_time_retention"]))
+            for year, row in lamar_by_year.items()
+            if row.get("full_time_retention") is not None
+        ),
+        key=lambda item: item[1],
+        reverse=True,
+    )
+    lamar_peak_retention_year = lamar_peak_retention_rows[0][0] if lamar_peak_retention_rows else None
+    lamar_peak_retention_value = lamar_peak_retention_rows[0][1] if lamar_peak_retention_rows else None
+    peer_best_retention_row = max(
+        (row for row in peer_rows_2024 if row.get("full_time_retention") is not None),
+        key=lambda row: float(row["full_time_retention"]),
+        default=None,
+    )
+    peer_best_retention_name = (
+        str(peer_best_retention_row.get("institution_name"))
+        if peer_best_retention_row is not None
+        else "Best peer"
+    )
+    peer_best_retention_value = (
+        float(peer_best_retention_row["full_time_retention"])
+        if peer_best_retention_row is not None
+        else None
+    )
+
+    retention_kpi_cards = [
+        {
+            "label": "Lamar Full-time Retention (2024)",
+            "value": _format_pct(lamar_full_time_2024),
+            "trend_text": (
+                "Peer full-time benchmark unavailable"
+                if peer_retention_avg_2024 is None or lamar_full_time_2024 is None
+                else f"{_fmt_points(float(lamar_full_time_2024) - float(peer_retention_avg_2024))} vs peer avg {peer_retention_avg_2024:.1f}%"
+            ),
+            "trend_direction": (
+                "up"
+                if (
+                    peer_retention_avg_2024 is not None
+                    and lamar_full_time_2024 is not None
+                    and float(lamar_full_time_2024) >= float(peer_retention_avg_2024)
+                )
+                else "down"
+            ),
+            "tone": "green",
+        },
+        {
+            "label": "Lamar Part-time Retention (2024)",
+            "value": _format_pct(lamar_part_time_2024),
+            "trend_text": (
+                "No part-time retention value for 2024"
+                if lamar_part_time_2024 is None
+                else "2024 observed value"
+            ),
+            "trend_direction": "flat",
+            "tone": "blue",
+        },
+        {
+            "label": "Peak Retention Year (FT)",
+            "value": str(lamar_peak_retention_year) if lamar_peak_retention_year is not None else "N/A",
+            "trend_text": (
+                "No full-time retention history found"
+                if lamar_peak_retention_value is None
+                else f"{lamar_peak_retention_value:.1f}% full-time retention"
+            ),
+            "trend_direction": "up",
+            "tone": "gold",
+        },
+    ]
+
+    additional_retained_if_best_peer = None
+    if (
+        lamar_full_time_2024 is not None
+        and peer_best_retention_value is not None
+        and lamar_2024.get("stem_enrollment_total") is not None
+        and float(peer_best_retention_value) > float(lamar_full_time_2024)
+    ):
+        additional_retained_if_best_peer = round(
+            (
+                (float(peer_best_retention_value) - float(lamar_full_time_2024))
+                * float(lamar_2024.get("stem_enrollment_total"))
+                / 100.0
+            )
+        )
+
+    chart_retention_deep_dive = {
+        "labels": [
+            "Lamar Full-Time",
+            "Lamar Part-Time",
+            "Peer Average (FT)",
+            f"Best Peer ({peer_best_retention_name})",
+        ],
+        "values": [
+            lamar_full_time_2024,
+            lamar_part_time_2024,
+            peer_retention_avg_2024,
+            peer_best_retention_value,
+        ],
+    }
+
+    if lamar_full_time_2024 is None or peer_retention_avg_2024 is None:
+        retention_deep_dive_note = "Insufficient 2024 retention data to benchmark Lamar against peer averages."
+    else:
+        retention_gap_points = float(lamar_full_time_2024) - float(peer_retention_avg_2024)
+        if retention_gap_points < 0:
+            retention_deep_dive_note = (
+                f"Lamar's full-time retention is {abs(retention_gap_points):.1f} points below peer average."
+            )
+        elif retention_gap_points > 0:
+            retention_deep_dive_note = (
+                f"Lamar's full-time retention is {retention_gap_points:.1f} points above peer average."
+            )
+        else:
+            retention_deep_dive_note = "Lamar's full-time retention matches the peer average."
+
+        if (
+            additional_retained_if_best_peer is not None
+            and peer_best_retention_value is not None
+            and peer_best_retention_name
+        ):
+            retention_deep_dive_note += (
+                f" If retention matched {peer_best_retention_name} ({peer_best_retention_value:.1f}%), "
+                f"Lamar would retain about {additional_retained_if_best_peer:,} additional students per year."
+            )
+
+    retention_rank_year = 2024
+    retention_rank_rows_source = [
+        row
+        for row in records
+        if _to_int(row.get("year")) == retention_rank_year and row.get("full_time_retention") is not None
+    ]
+    if not retention_rank_rows_source and year_for_rank is not None:
+        retention_rank_year = year_for_rank
+        retention_rank_rows_source = [
+            row
+            for row in records
+            if _to_int(row.get("year")) == retention_rank_year and row.get("full_time_retention") is not None
+        ]
+    retention_rank_rows = sorted(
+        ((row["institution_name"], float(row["full_time_retention"])) for row in retention_rank_rows_source),
+        key=lambda item: item[1],
+        reverse=True,
+    )
+    chart_retention_rank_2024 = {
+        "labels": [item[0] for item in retention_rank_rows],
+        "values": [item[1] for item in retention_rank_rows],
+    }
+
     retention_labels = sorted(
         year
         for year, row in selected_by_year.items()
@@ -410,6 +561,55 @@ def build_dashboard_context(
     chart_enrollment = {
         "labels": enrollment_labels,
         "series": chart_enrollment_series,
+    }
+
+    lamar_enrollment_mix_labels = sorted(
+        year
+        for year, row in lamar_by_year.items()
+        if row.get("stem_enrollment_full_time") is not None
+        or row.get("stem_enrollment_part_time") is not None
+    )
+    chart_lamar_enrollment_mix = {
+        "labels": lamar_enrollment_mix_labels,
+        "full_time": [lamar_by_year[year].get("stem_enrollment_full_time") for year in lamar_enrollment_mix_labels],
+        "part_time": [lamar_by_year[year].get("stem_enrollment_part_time") for year in lamar_enrollment_mix_labels],
+    }
+
+    enrollment_gap_labels = sorted(
+        year
+        for year, row in selected_by_year.items()
+        if row.get("stem_enrollment_total") is not None
+        and row.get("stem_women_share") is not None
+    )
+    enrollment_men_counts: list[float] = []
+    enrollment_women_counts: list[float] = []
+    for year in enrollment_gap_labels:
+        row = selected_by_year[year]
+        total = float(row["stem_enrollment_total"])
+        women_share = float(row["stem_women_share"])
+        women_count = round(total * women_share / 100.0, 1)
+        men_count = round(total - women_count, 1)
+        enrollment_men_counts.append(men_count)
+        enrollment_women_counts.append(women_count)
+    chart_gender_enrollment_gap = {
+        "labels": enrollment_gap_labels,
+        "men": enrollment_men_counts,
+        "women": enrollment_women_counts,
+    }
+
+    enrollment_2024_rows = [
+        row
+        for row in rows_2024
+        if row.get("stem_enrollment_total") is not None
+    ]
+    enrollment_2024_sorted = sorted(
+        ((row["institution_name"], float(row["stem_enrollment_total"])) for row in enrollment_2024_rows),
+        key=lambda item: item[1],
+        reverse=True,
+    )
+    chart_enrollment_2024_compare = {
+        "labels": [item[0] for item in enrollment_2024_sorted],
+        "values": [item[1] for item in enrollment_2024_sorted],
     }
 
     completion_labels = sorted(
@@ -965,6 +1165,18 @@ def build_dashboard_context(
             chart_enrollment["labels"]
             and any(_has_values(item.get("data", [])) for item in chart_enrollment["series"])
         ),
+        "enrollment_mix": bool(
+            chart_lamar_enrollment_mix["labels"]
+            and _has_values(chart_lamar_enrollment_mix["full_time"] + chart_lamar_enrollment_mix["part_time"])
+        ),
+        "enrollment_gap": bool(
+            chart_gender_enrollment_gap["labels"]
+            and _has_values(chart_gender_enrollment_gap["men"] + chart_gender_enrollment_gap["women"])
+        ),
+        "enrollment_2024_compare": bool(
+            chart_enrollment_2024_compare["labels"]
+            and _has_values(chart_enrollment_2024_compare["values"])
+        ),
         "completion_pipeline": bool(
             chart_completion_pipeline["labels"]
             and _has_values(
@@ -1048,6 +1260,9 @@ def build_dashboard_context(
         "chart_aid_trend": chart_aid_trend,
         "chart_admissions": chart_admissions,
         "chart_enrollment": chart_enrollment,
+        "chart_lamar_enrollment_mix": chart_lamar_enrollment_mix,
+        "chart_gender_enrollment_gap": chart_gender_enrollment_gap,
+        "chart_enrollment_2024_compare": chart_enrollment_2024_compare,
         "chart_stem_completion": chart_stem_completion,
         "chart_overview_completion": chart_overview_completion,
         "chart_gender_equity": chart_gender_equity,
