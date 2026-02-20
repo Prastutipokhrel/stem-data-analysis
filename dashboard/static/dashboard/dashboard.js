@@ -98,29 +98,29 @@ function initPdfExport() {
 }
 
 const palette = {
-    teal: "#2f7f9f",
-    emerald: "#3f9b6b",
-    coral: "#d07f39",
-    gold: "#bf9225",
-    slate: "#5f728a",
-    gray: "#8a98a7",
+    teal: "#557c91",
+    emerald: "#4b8b4b",
+    coral: "#b86d3a",
+    gold: "#a58336",
+    slate: "#5e6570",
+    gray: "#9a9a97",
 };
 
 const seriesColors = [
-    "#4E79A7",
-    "#F28E2B",
-    "#E15759",
-    "#76B7B2",
-    "#59A14F",
-    "#EDC948",
-    "#B07AA1",
-    "#FF9DA7",
-    "#9C755F",
-    "#BAB0AC",
+    "#5b79a6",
+    "#8a6b5a",
+    "#a5a5a1",
+    "#4f7f8c",
+    "#6c9557",
+    "#b07a42",
+    "#7d6a91",
+    "#9c6d7a",
+    "#6e7f63",
+    "#8c8c8a",
 ];
 
 Chart.defaults.font.family = "Sora, sans-serif";
-Chart.defaults.color = "#3e556d";
+Chart.defaults.color = "#4e5760";
 Chart.defaults.plugins.legend.labels.usePointStyle = true;
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 Chart.defaults.plugins.legend.labels.boxHeight = 12;
@@ -146,27 +146,29 @@ function withBaseOptions(options = {}) {
         interaction: { mode: "index", intersect: false },
         plugins: {
             tooltip: {
-                backgroundColor: "rgba(22, 37, 52, 0.95)",
+                backgroundColor: "rgba(250, 250, 248, 0.98)",
+                borderColor: "rgba(96, 108, 120, 0.28)",
+                borderWidth: 1,
                 padding: 10,
                 cornerRadius: 10,
-                titleColor: "#eef5ff",
-                bodyColor: "#e1ebf7",
+                titleColor: "#2f3842",
+                bodyColor: "#4d5966",
             },
             legend: {
                 labels: {
-                    color: "#385069",
+                    color: "#4d5966",
                     padding: 14,
                 },
             },
         },
         scales: {
             x: {
-                grid: { color: "rgba(47, 77, 108, 0.11)" },
-                ticks: { color: "#5f728a" },
+                grid: { color: "rgba(96, 108, 120, 0.16)" },
+                ticks: { color: "#66707b" },
             },
             y: {
-                grid: { color: "rgba(47, 77, 108, 0.11)" },
-                ticks: { color: "#5f728a" },
+                grid: { color: "rgba(96, 108, 120, 0.16)" },
+                ticks: { color: "#66707b" },
                 beginAtZero: false,
             },
         },
@@ -459,6 +461,89 @@ const enrollmentChart = createLineChart(
 );
 renderEnrollmentLegend(enrollmentChart);
 
+const lamarEnrollmentMix = parseData("chart-lamar-enrollment-mix");
+createBarChart(
+    "lamarEnrollmentMix",
+    lamarEnrollmentMix?.labels,
+    [
+        {
+            label: "Full-time enrollment",
+            data: lamarEnrollmentMix?.full_time,
+            backgroundColor: palette.teal,
+        },
+        {
+            label: "Part-time enrollment",
+            data: lamarEnrollmentMix?.part_time,
+            backgroundColor: palette.gold,
+        },
+    ],
+    {
+        scales: {
+            y: {
+                title: { display: true, text: "Students" },
+                beginAtZero: true,
+            },
+        },
+    }
+);
+
+const genderEnrollmentGap = parseData("chart-gender-enrollment-gap");
+createLineChart(
+    "enrollmentGenderGap",
+    genderEnrollmentGap?.labels,
+    [
+        {
+            label: "Men enrolled",
+            data: genderEnrollmentGap?.men,
+            borderColor: "#4f76a3",
+            pointBackgroundColor: "#4f76a3",
+            backgroundColor: "rgba(79,118,163,0.12)",
+            tension: 0.24,
+        },
+        {
+            label: "Women enrolled",
+            data: genderEnrollmentGap?.women,
+            borderColor: "#b08a3b",
+            pointBackgroundColor: "#b08a3b",
+            backgroundColor: "rgba(176,138,59,0.12)",
+            tension: 0.24,
+        },
+    ],
+    {
+        scales: {
+            y: { title: { display: true, text: "Students" } },
+        },
+    }
+);
+
+const enrollment2024Compare = parseData("chart-enrollment-2024-compare");
+const enrollment2024Colors = (enrollment2024Compare?.labels || []).map((label) =>
+    colorForInstitution(label)
+);
+createBarChart(
+    "enrollment2024Comparison",
+    enrollment2024Compare?.labels,
+    [
+        {
+            label: "STEM enrollment (2024)",
+            data: enrollment2024Compare?.values,
+            backgroundColor: enrollment2024Colors,
+            borderColor: enrollment2024Colors,
+        },
+    ],
+    {
+        plugins: {
+            legend: { display: false },
+        },
+        scales: {
+            y: {
+                title: { display: true, text: "Students" },
+                beginAtZero: true,
+            },
+        },
+    }
+);
+
 const overviewCompletion = parseData("chart-overview-completion");
 const overviewCompletionChart = createLineChart(
     "overviewCompletionTrend",
@@ -680,6 +765,17 @@ createBarChart(
         plugins: {
             legend: {
                 display: false,
+            },
+        },
+        scales: {
+            x: {
+                ticks: { display: false },
+                grid: { display: false },
+            },
+            y: {
+                grid: { color: "rgba(47, 77, 108, 0.11)" },
+                ticks: { color: "#5f728a" },
+                beginAtZero: false,
             },
         },
     },
