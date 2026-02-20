@@ -1,13 +1,18 @@
 :root {
-  --bg: #f4f7fb;
+  --bg: #f5f7fa;
+  --bg-2: #eef2f6;
   --panel: #ffffff;
-  --line: #d9e3ef;
-  --text: #1f2f43;
-  --muted: #62758b;
-  --accent-red: #b61738;
-  --accent-gold: #c8911f;
-  --accent-green: #239a63;
-  --accent-blue: #2f6ea5;
+  --panel-tint: #fcfdff;
+  --line: #d7dee7;
+  --line-strong: #c3cdd9;
+  --text: #233447;
+  --muted: #617286;
+  --accent-red: #9f3a4e;
+  --accent-gold: #a8843a;
+  --accent-green: #3f8d6c;
+  --accent-blue: #446b92;
+  --accent-blue-700: #3b5d80;
+  --focus-ring: 0 0 0 3px rgba(68, 107, 146, 0.16);
 }
 
 * {
@@ -28,10 +33,20 @@ body {
 }
 
 .panel {
-  background: var(--panel);
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-tint) 100%);
   border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: 0 7px 18px rgba(37, 63, 92, 0.07);
+  box-shadow:
+    0 4px 12px rgba(30, 48, 68, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.75) inset;
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.panel:hover {
+  border-color: var(--line-strong);
+  box-shadow:
+    0 6px 16px rgba(30, 48, 68, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.85) inset;
 }
 
 .hero {
@@ -41,12 +56,12 @@ body {
 .hero h1 {
   margin: 0;
   font-size: clamp(1.35rem, 2.6vw, 2.05rem);
-  color: #c7004d;
+  color: #2e4d6c;
 }
 
 .hero-subtitle {
   margin: 0.24rem 0 0.3rem;
-  color: #1f3a54;
+  color: #3f5770;
   font-weight: 500;
 }
 
@@ -77,13 +92,14 @@ body {
 }
 
 .filters-form select {
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
   padding: 0.42rem 0.56rem;
   background: #ffffff;
   color: var(--text);
   font-family: "Sora", sans-serif;
   font-size: 0.86rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .view-nav {
@@ -102,32 +118,50 @@ body {
 }
 
 .view-tab {
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 0.35rem 0.64rem;
   font-size: 0.8rem;
   font-weight: 600;
-  background: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #f6f8fb 100%);
   color: #4b627b;
   cursor: pointer;
+  transition: all 160ms ease;
 }
 
 .view-tab.active {
   color: #fff;
   border-color: #2f6ea5;
-  background: linear-gradient(180deg, #2f6ea5, #295f8b);
+  background: linear-gradient(180deg, #5a7590, #4a647e);
+  box-shadow: 0 2px 8px rgba(37, 63, 92, 0.14);
+}
+
+.view-tab:hover {
+  border-color: var(--accent-blue);
+  color: #2a557d;
 }
 
 .download-btn {
-  border: 1px solid #245683;
+  border: 1px solid var(--accent-blue-700);
   border-radius: 8px;
   padding: 0.4rem 0.7rem;
   font-size: 0.82rem;
   font-weight: 700;
   font-family: "Sora", sans-serif;
   color: #fff;
-  background: linear-gradient(180deg, #356fa1, #285d8a);
+  background: linear-gradient(180deg, #5a7590, #4a647e);
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(37, 63, 92, 0.14);
+  transition: transform 120ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.download-btn:hover {
+  filter: brightness(1.03);
+  box-shadow: 0 4px 10px rgba(37, 63, 92, 0.16);
+}
+
+.download-btn:active {
+  transform: translateY(1px);
 }
 
 .kpi-grid {
@@ -141,7 +175,7 @@ body {
   padding: 0.8rem 0.86rem;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fcff 100%);
   position: relative;
   overflow: hidden;
 }
@@ -182,7 +216,7 @@ body {
 }
 
 .kpi-trend.up { color: var(--accent-green); }
-.kpi-trend.down { color: #c35062; }
+.kpi-trend.down { color: #b85d6d; }
 
 .view-section { display: none; }
 .view-section.active { display: block; }
@@ -437,6 +471,42 @@ body {
   padding-left: 1rem;
   font-size: 0.87rem;
   color: #516881;
+}
+
+.page-footer {
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.8rem 0.35rem;
+  border-top: 1px solid var(--line);
+  color: #60748c;
+  font-size: 0.79rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.page-footer p {
+  margin: 0;
+}
+
+.page-footer a {
+  color: #2f6ea5;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.page-footer a:hover {
+  text-decoration: underline;
+}
+
+select:focus,
+button:focus,
+.view-tab:focus,
+.download-btn:focus {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: var(--accent-blue);
 }
 
 canvas {
