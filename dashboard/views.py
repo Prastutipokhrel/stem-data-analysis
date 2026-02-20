@@ -268,9 +268,6 @@ def download_report_pdf(request):
     for note in context.get("insights", [])[:8]:
         lines.append(f"- {note}")
     lines.append("")
-    lines.append("Data Quality Notes")
-    for note in context.get("data_issues", [])[:8]:
-        lines.append(f"- {note}")
 
     pdf = _make_pdf_bytes(lines)
     filename = f"stem_dashboard_report_{datetime.now():%Y%m%d_%H%M}.pdf"

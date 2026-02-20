@@ -38,6 +38,8 @@ METRIC_COLUMNS = [
     "aid_loan_percent",
     "aid_pell_percent",
     "stem_completions_total",
+    "stem_completions_men",
+    "stem_completions_women",
     "pipeline_retained_proxy",
     "pipeline_completion_rate_proxy",
     "retention_completion_gap",
@@ -365,14 +367,29 @@ def _build_from_cleaned() -> list[dict[str, Any]]:
         rec["aid_pell_percent"] = _to_float(row.get("pell_percent"))
 
     for row in rows["stem_completion"]:
-        inst = row.get("Institution Name")
+        inst = row.get("Institution Name") or row.get("Institution Name ")
         year = _to_int(row.get("year"))
-        value = _to_float(row.get("stem_completions_total"))
-        if value is None:
-            value = _to_float(row.get("stem_total"))
-        if not inst or year is None or value is None:
+        total_value = _to_float(row.get("stem_completions_total"))
+        if total_value is None:
+            total_value = _to_float(row.get("stem_total"))
+        men_value = _to_float(row.get("stem_men_total"))
+        women_value = _to_float(row.get("stem_women_total"))
+        if total_value is None and men_value is not None and women_value is not None:
+            total_value = round(men_value + women_value, 2)
+        if not inst or year is None:
             continue
-        ensure(inst, year)["stem_completions_total"] = value
+        rec = ensure(inst, year)
+        rec["stem_completions_total"] = total_value
+        rec["stem_completions_men"] = men_value
+        rec["stem_completions_women"] = women_value
+
+        # Use direct STEM completion by gender whenever available.
+        if men_value is not None:
+            rec["completers_men_count"] = men_value
+        if women_value is not None:
+            rec["completers_women_count"] = women_value
+        if men_value is not None and women_value is not None:
+            rec["women_completer_share"] = _safe_percent(women_value, men_value + women_value)
 
     return list(records_by_key.values())
 
@@ -415,7 +432,7 @@ def save_records_csv(
     latest_path = target_dir / f"institution_year_metrics_{source}_latest.csv"
 
     with output_path.open("w", encoding="utf-8", newline="") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=METRIC_COLUMNS)
+        writer = csv.DictWriter(csv_file, fieldnames=METRIC_COLUMNS, extrasaction="ignore")
         writer.writeheader()
         for row in records:
             writer.writerow(row)

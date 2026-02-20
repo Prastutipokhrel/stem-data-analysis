@@ -186,14 +186,16 @@ function renderKpis() {
   const lamarRows = rowsForInstitution(DEFAULT_INSTITUTION);
   const row2024 = rowForInstitutionYear(DEFAULT_INSTITUTION, 2024);
   const prevEnrollmentRow = lamarRows.filter((row) => row.year < 2024 && row.stem_enrollment_total != null).slice(-1)[0];
+  const prevCompletionRow = lamarRows.filter((row) => row.year < 2024 && row.stem_completions_total != null).slice(-1)[0];
   const prevRetentionRow = lamarRows.filter((row) => row.year < 2024 && row.full_time_retention != null).slice(-1)[0];
   const peerRows2024 = state.rows.filter((row) => row.year === 2024 && row.institution_name !== DEFAULT_INSTITUTION);
 
-  const peerCompletionAvg = avg(peerRows2024.map((row) => row.completion_share_150));
   const peerYieldAvg = avg(peerRows2024.map((row) => row.admissions_yield_rate));
 
   const enrollmentDelta = pctChange(row2024?.stem_enrollment_total ?? null, prevEnrollmentRow?.stem_enrollment_total ?? null);
-  const completionGap = ptsDiff(row2024?.completion_share_150 ?? null, peerCompletionAvg);
+  const completionDelta = row2024?.stem_completions_total != null && prevCompletionRow?.stem_completions_total != null
+    ? row2024.stem_completions_total - prevCompletionRow.stem_completions_total
+    : null;
   const retentionGap = ptsDiff(row2024?.full_time_retention ?? null, prevRetentionRow?.full_time_retention ?? null);
   const yieldGap = ptsDiff(row2024?.admissions_yield_rate ?? null, peerYieldAvg);
 
@@ -207,10 +209,10 @@ function renderKpis() {
     },
     {
       tone: "gold",
-      label: "6-Year Completion Rate",
-      value: formatPct(row2024?.completion_share_150 ?? null),
-      trend: completionGap == null ? "Peer completion benchmark unavailable" : `${fmtPts(completionGap)} vs peer avg ${peerCompletionAvg.toFixed(1)}%`,
-      dir: completionGap != null && completionGap >= 0 ? "up" : "down",
+      label: "STEM Completions",
+      value: formatInt(row2024?.stem_completions_total ?? null),
+      trend: completionDelta == null ? "No prior-year completion baseline" : `${completionDelta >= 0 ? "+" : ""}${completionDelta.toFixed(0)} vs ${prevCompletionRow.year}`,
+      dir: completionDelta != null && completionDelta >= 0 ? "up" : "down",
     },
     {
       tone: "green",
@@ -259,10 +261,27 @@ function renderEnrollmentTrend() {
 }
 
 function renderGenderCompletionTrend() {
-  const rows = rowsForInstitution(state.selectedInstitution).filter((row) => row.completers_150_count != null && row.women_completer_share != null);
+  const rows = rowsForInstitution(state.selectedInstitution).filter(
+    (row) =>
+      row.stem_completions_men != null ||
+      row.stem_completions_women != null ||
+      (row.completers_150_count != null && row.women_completer_share != null)
+  );
   const labels = rows.map((row) => row.year);
-  const women = rows.map((row) => (row.completers_150_count * row.women_completer_share) / 100.0);
-  const men = rows.map((row, idx) => row.completers_150_count - women[idx]);
+  const women = rows.map((row) => {
+    if (row.stem_completions_women != null) return row.stem_completions_women;
+    if (row.completers_150_count != null && row.women_completer_share != null) {
+      return (row.completers_150_count * row.women_completer_share) / 100.0;
+    }
+    return null;
+  });
+  const men = rows.map((row, idx) => {
+    if (row.stem_completions_men != null) return row.stem_completions_men;
+    if (row.completers_150_count != null && women[idx] != null) {
+      return row.completers_150_count - women[idx];
+    }
+    return null;
+  });
 
   document.getElementById("genderSubtitle").textContent = `${state.selectedInstitution} trend`;
 
@@ -532,7 +551,7 @@ function renderNotes() {
   trendNotes.innerHTML = (notes.length ? notes : ["No trend notes available."]).map((note) => `<li>${note}</li>`).join("");
   dataNotes.innerHTML = [
     "URM/race breakdown fields are not included in the current derived dataset.",
-    "Gender completion trend is approximated from women completer share and total completers.",
+    "Gender completion trend uses direct STEM men/women completions when available.",
     "This static build is intended for public sharing on GitHub Pages.",
   ].map((note) => `<li>${note}</li>`).join("");
 }
@@ -582,6 +601,8 @@ function normalizeRows(rawRows) {
       aid_loan_percent: toNumber(row.aid_loan_percent),
       aid_pell_percent: toNumber(row.aid_pell_percent),
       stem_completions_total: toNumber(row.stem_completions_total),
+      stem_completions_men: toNumber(row.stem_completions_men),
+      stem_completions_women: toNumber(row.stem_completions_women),
     }))
     .filter((row) => row.institution_name && row.year != null);
 }

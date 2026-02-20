@@ -289,15 +289,14 @@ def build_dashboard_context(
     lamar_by_year = _by_year(_rows_for_institution(records, DEFAULT_INSTITUTION))
     lamar_2024 = lamar_by_year.get(2024, {})
     lamar_prev_enrollment_year = _latest_prior_year_with_metric(lamar_by_year, 2024, "stem_enrollment_total")
+    lamar_prev_completion_year = _latest_prior_year_with_metric(lamar_by_year, 2024, "stem_completions_total")
     lamar_prev_retention_year = _latest_prior_year_with_metric(lamar_by_year, 2024, "full_time_retention")
     lamar_prev_enrollment = lamar_by_year.get(lamar_prev_enrollment_year or -1, {})
+    lamar_prev_completion = lamar_by_year.get(lamar_prev_completion_year or -1, {})
     lamar_prev_retention = lamar_by_year.get(lamar_prev_retention_year or -1, {})
 
     rows_2024 = [row for row in records if _to_int(row.get("year")) == 2024]
     peer_rows_2024 = [row for row in rows_2024 if row.get("institution_name") != DEFAULT_INSTITUTION]
-    peer_completion_avg_2024 = _avg(
-        [float(row["completion_share_150"]) for row in peer_rows_2024 if row.get("completion_share_150") is not None]
-    )
     peer_retention_avg_2024 = _avg(
         [float(row["full_time_retention"]) for row in peer_rows_2024 if row.get("full_time_retention") is not None]
     )
@@ -309,10 +308,11 @@ def build_dashboard_context(
         lamar_2024.get("stem_enrollment_total"),
         lamar_prev_enrollment.get("stem_enrollment_total"),
     )
-    completion_gap = (
+    completion_delta = (
         None
-        if lamar_2024.get("completion_share_150") is None or peer_completion_avg_2024 is None
-        else float(lamar_2024["completion_share_150"]) - peer_completion_avg_2024
+        if lamar_2024.get("stem_completions_total") is None
+        or lamar_prev_completion.get("stem_completions_total") is None
+        else float(lamar_2024["stem_completions_total"]) - float(lamar_prev_completion["stem_completions_total"])
     )
     retention_delta = (
         None
@@ -338,14 +338,14 @@ def build_dashboard_context(
             "tone": "red",
         },
         {
-            "label": "6-Year Completion Rate",
-            "value": _format_pct(lamar_2024.get("completion_share_150")),
+            "label": "STEM Completions",
+            "value": _format_int(lamar_2024.get("stem_completions_total")),
             "trend_text": (
-                "Peer completion benchmark unavailable"
-                if completion_gap is None
-                else f"{_fmt_points(completion_gap)} vs peer avg {peer_completion_avg_2024:.1f}%"
+                "No prior-year completion baseline"
+                if completion_delta is None
+                else f"{completion_delta:+.0f} vs {lamar_prev_completion_year}"
             ),
-            "trend_direction": "up" if (completion_gap is not None and completion_gap >= 0) else "down",
+            "trend_direction": "up" if (completion_delta is not None and completion_delta >= 0) else "down",
             "tone": "gold",
         },
         {
@@ -696,20 +696,32 @@ def build_dashboard_context(
     overview_gender_years = sorted(
         year
         for year, row in selected_by_year.items()
-        if row.get("completers_150_count") is not None
-        and (
-            row.get("completers_men_count") is not None
-            or row.get("completers_women_count") is not None
-            or row.get("women_completer_share") is not None
+        if (
+            row.get("stem_completions_men") is not None
+            or row.get("stem_completions_women") is not None
+            or (
+                row.get("completers_150_count") is not None
+                and (
+                    row.get("completers_men_count") is not None
+                    or row.get("completers_women_count") is not None
+                    or row.get("women_completer_share") is not None
+                )
+            )
         )
     )
     overview_men_counts: list[float | None] = []
     overview_women_counts: list[float | None] = []
     for year in overview_gender_years:
         row = selected_by_year[year]
-        men_count = row.get("completers_men_count")
-        women_count = row.get("completers_women_count")
-        total_count = row.get("completers_150_count")
+        men_count = row.get("stem_completions_men")
+        women_count = row.get("stem_completions_women")
+        if men_count is None:
+            men_count = row.get("completers_men_count")
+        if women_count is None:
+            women_count = row.get("completers_women_count")
+        total_count = row.get("stem_completions_total")
+        if total_count is None:
+            total_count = row.get("completers_150_count")
         women_share = row.get("women_completer_share")
         if women_count is None and total_count is not None and women_share is not None:
             women_count = round(float(total_count) * float(women_share) / 100.0, 1)

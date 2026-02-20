@@ -275,9 +275,9 @@
         {% if active_view == "overview" or active_view == "notes" %}
             <section class="section-headline">
                 <h2>Interpretation Notes</h2>
-                <p>Additional narrative statements and data quality flags.</p>
+                <p>Additional narrative statements from trend analysis.</p>
             </section>
-            <section class="insight-grid">
+            <section class="section-group">
                 <article class="panel note-panel">
                     <h3>Trend Notes</h3>
                     <ul class="note-list">
@@ -287,23 +287,6 @@
                             <li>No trend notes available for the selected filters.</li>
                         {% endfor %}
                     </ul>
-                </article>
-                <article class="panel note-panel">
-                    <h3>Data Quality Notes</h3>
-                    <ul class="note-list">
-                        {% for note in data_issues %}
-                            <li>{{ note }}</li>
-                        {% empty %}
-                            <li>No major data quality issues detected for current filters.</li>
-                        {% endfor %}
-                    </ul>
-                    <p class="correlation">
-                        Corr(grant, FT retention): <strong>{{ correlations.grant_retention|default:"N/A" }}</strong>
-                        <span>|</span>
-                        Corr(grant, completion): <strong>{{ correlations.grant_completion|default:"N/A" }}</strong>
-                        <span>|</span>
-                        Peer Corr(grant, FT retention): <strong>{{ correlations.peer_grant_retention|default:"N/A" }}</strong>
-                    </p>
                 </article>
             </section>
         {% endif %}
